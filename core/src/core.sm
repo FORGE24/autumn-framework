@@ -1,0 +1,524 @@
+// Autumn Core 框架 - 对标 Spring 框架的核心功能
+// 基于 Slime 语言实现
+
+// ==========================================
+// 核心概念和设计
+// ==========================================
+// 1. Bean: 应用程序中的对象，由容器管理
+// 2. Container: 负责 Bean 的创建、配置和管理
+// 3. Context: 提供应用程序运行时环境
+// 4. Dependency Injection: 依赖注入
+// 5. Inversion of Control: 控制反转
+// 6. Event System: 事件系统
+// 7. Resource Management: 资源管理
+
+// ==========================================
+// 核心模块
+// ==========================================
+
+// 1. 核心容器模块
+mod container {
+    // Bean 定义
+    export struct BeanDefinition {
+        id: str,
+        class: str,
+        scope: str, // singleton, prototype
+        init_method: Option<str>,
+        destroy_method: Option<str>,
+        properties: Map<str, Any>,
+        dependencies: List<str>
+    }
+
+    // Bean 作用域
+    export const SCOPE_SINGLETON: str = "singleton";
+    export const SCOPE_PROTOTYPE: str = "prototype";
+
+    // Bean 容器
+    export class BeanContainer {
+        private beans: Map<str, Any>;
+        private bean_definitions: Map<str, BeanDefinition>;
+        private singleton_factories: Map<str, Fn() -> Any>;
+
+        constructor() {
+            this.beans = new_Map();
+            this.bean_definitions = new_Map();
+            this.singleton_factories = new_Map();
+        }
+
+        // 注册 Bean 定义
+        register_bean_definition(id: str, definition: BeanDefinition) {
+            this.bean_definitions.set(id, definition);
+        }
+
+        // 获取 Bean
+        get_bean(id: str) -> Any {
+            // 检查是否已经存在
+            if (this.beans.has(id)) {
+                return this.beans.get(id);
+            }
+
+            // 检查是否有 Bean 定义
+            if (!this.bean_definitions.has(id)) {
+                throw Error(`Bean not found: ${id}`);
+            }
+
+            // 获取 Bean 定义
+            let definition = this.bean_definitions.get(id);
+
+            // 根据作用域创建 Bean
+            if (definition.scope == SCOPE_SINGLETON) {
+                let bean = this.create_bean(definition);
+                this.beans.set(id, bean);
+                return bean;
+            } else if (definition.scope == SCOPE_PROTOTYPE) {
+                return this.create_bean(definition);
+            } else {
+                throw Error(`Invalid scope: ${definition.scope}`);
+            }
+        }
+
+        // 创建 Bean
+        private create_bean(definition: BeanDefinition) -> Any {
+            // 解析依赖
+            let dependencies = new_List();
+            let i = 0;
+            while (i < definition.dependencies.size()) {
+                let dep_id = definition.dependencies.get(i);
+                dependencies.push(this.get_bean(dep_id));
+                i = i + 1;
+            }
+
+            // 创建 Bean 实例
+            // 这里简化处理，实际应该根据类名反射创建实例
+            // 由于 Slime 语言的限制，可能需要使用工厂方法
+            let bean = this.instantiate_bean(definition.class, dependencies);
+
+            // 设置属性
+            let prop_names = definition.properties.keys();
+            let j = 0;
+            while (j < prop_names.size()) {
+                let name = prop_names.get(j);
+                let value = definition.properties.get(name);
+                this.set_bean_property(bean, name, value);
+                j = j + 1;
+            }
+
+            // 调用初始化方法
+            if (definition.init_method.is_some()) {
+                let init_method = definition.init_method.unwrap();
+                this.invoke_bean_method(bean, init_method);
+            }
+
+            return bean;
+        }
+
+        // 实例化 Bean
+        private instantiate_bean(class_name: str, dependencies: List<Any>) -> Any {
+            // 简化实现，实际应该根据类名创建实例
+            // 这里需要 Slime 语言的反射支持
+            throw Error("Not implemented: instantiate_bean");
+        }
+
+        // 设置 Bean 属性
+        private set_bean_property(bean: Any, property_name: str, value: Any) {
+            // 简化实现，实际应该设置 Bean 的属性
+            throw Error("Not implemented: set_bean_property");
+        }
+
+        // 调用 Bean 方法
+        private invoke_bean_method(bean: Any, method_name: str) {
+            // 简化实现，实际应该调用 Bean 的方法
+            throw Error("Not implemented: invoke_bean_method");
+        }
+
+        // 销毁容器
+        destroy() {
+            // 调用 Bean 的销毁方法
+            let bean_ids = this.beans.keys();
+            let k = 0;
+            while (k < bean_ids.size()) {
+                let id = bean_ids.get(k);
+                let bean = this.beans.get(id);
+                let definition = this.bean_definitions.get(id);
+                if (definition.destroy_method.is_some()) {
+                    let destroy_method = definition.destroy_method.unwrap();
+                    this.invoke_bean_method(bean, destroy_method);
+                }
+                k = k + 1;
+            }
+
+            // 清空容器
+            this.beans.clear();
+            this.bean_definitions.clear();
+            this.singleton_factories.clear();
+        }
+    }
+}
+
+// 2. 上下文模块
+mod context {
+    import container::BeanContainer;
+    import container::BeanDefinition;
+
+    // 应用程序上下文
+    export class ApplicationContext {
+        private container: BeanContainer;
+        private environment: Map<str, str>;
+        private resources: Map<str, Any>;
+
+        constructor(config_locations: List<str>) {
+            this.container = new_BeanContainer();
+            this.environment = new_Map();
+            this.resources = new_Map();
+
+            // 加载配置
+            this.load_configurations(config_locations);
+
+            // 初始化容器
+            this.initialize_container();
+        }
+
+        // 加载配置
+        private load_configurations(locations: List<str>) {
+            // 简化实现，实际应该加载配置文件
+            for (location in locations) {
+                // 加载配置文件
+                let config = this.load_config_file(location);
+                // 处理配置
+                this.process_config(config);
+            }
+        }
+
+        // 加载配置文件
+        private load_config_file(location: str) -> Map<str, Any> {
+            // 简化实现，实际应该根据文件类型加载
+            throw Error("Not implemented: load_config_file");
+        }
+
+        // 处理配置
+        private process_config(config: Map<str, Any>) {
+            // 简化实现，实际应该处理配置并注册 Bean 定义
+            throw Error("Not implemented: process_config");
+        }
+
+        // 初始化容器
+        private initialize_container() {
+            // 简化实现，实际应该初始化容器
+        }
+
+        // 获取 Bean
+        get_bean(id: str) -> Any {
+            return this.container.get_bean(id);
+        }
+
+        // 获取环境变量
+        get_environment() -> Map<str, str> {
+            return this.environment;
+        }
+
+        // 获取资源
+        get_resource(location: str) -> Any {
+            if (this.resources.has(location)) {
+                return this.resources.get(location);
+            }
+            
+            let resource = this.load_resource(location);
+            this.resources.set(location, resource);
+            return resource;
+        }
+
+        // 加载资源
+        private load_resource(location: str) -> Any {
+            // 简化实现，实际应该加载资源
+            throw Error("Not implemented: load_resource");
+        }
+
+        // 关闭上下文
+        close() {
+            this.container.destroy();
+            this.environment.clear();
+            this.resources.clear();
+        }
+    }
+
+    // 注解配置的应用程序上下文
+    export class AnnotationConfigApplicationContext extends ApplicationContext {
+        constructor(base_packages: List<str>) {
+            super([]);
+            this.scan_packages(base_packages);
+        }
+
+        // 扫描包
+        private scan_packages(packages: List<str>) {
+            // 简化实现，实际应该扫描包并处理注解
+            throw Error("Not implemented: scan_packages");
+        }
+    }
+}
+
+// 3. 事件系统模块
+mod event {
+    // 事件基类
+    export class ApplicationEvent {
+        private source: Any;
+        private timestamp: i64;
+
+        constructor(source: Any) {
+            this.source = source;
+            this.timestamp = System.currentTimeMillis();
+        }
+
+        get_source() -> Any {
+            return this.source;
+        }
+
+        get_timestamp() -> i64 {
+            return this.timestamp;
+        }
+    }
+
+    // 事件监听器
+    export interface ApplicationListener<T: ApplicationEvent> {
+        on_event(event: T);
+    }
+
+    // 事件发布器
+    export interface ApplicationEventPublisher {
+        publish_event(event: ApplicationEvent);
+    }
+
+    // 事件多播器
+    export class SimpleApplicationEventMulticaster implements ApplicationEventPublisher {
+        private listeners: List<ApplicationListener<ApplicationEvent>>;
+
+        constructor() {
+            this.listeners = new_List();
+        }
+
+        // 添加监听器
+        add_listener(listener: ApplicationListener<ApplicationEvent>) {
+            this.listeners.add(listener);
+        }
+
+        // 移除监听器
+        remove_listener(listener: ApplicationListener<ApplicationEvent>) {
+            this.listeners.remove(listener);
+        }
+
+        // 发布事件
+        publish_event(event: ApplicationEvent) {
+            for (listener in this.listeners) {
+                listener.on_event(event);
+            }
+        }
+    }
+
+    // 内置事件
+    export class ContextRefreshedEvent extends ApplicationEvent {
+        constructor(source: Any) {
+            super(source);
+        }
+    }
+
+    export class ContextClosedEvent extends ApplicationEvent {
+        constructor(source: Any) {
+            super(source);
+        }
+    }
+
+    export class RequestHandledEvent extends ApplicationEvent {
+        constructor(source: Any) {
+            super(source);
+        }
+    }
+}
+
+// 4. 资源管理模块
+mod resource {
+    // 资源接口
+    export interface Resource {
+        exists() -> bool;
+        get_url() -> str;
+        get_file() -> str;
+        get_input_stream() -> Any;
+    }
+
+    // 资源加载器
+    export interface ResourceLoader {
+        get_resource(location: str) -> Resource;
+    }
+
+    // 简单资源实现
+    export class ClassPathResource implements Resource {
+        private path: str;
+
+        constructor(path: str) {
+            this.path = path;
+        }
+
+        exists() -> bool {
+            // 简化实现，实际应该检查资源是否存在
+            return true;
+        }
+
+        get_url() -> str {
+            return `classpath:${this.path}`;
+        }
+
+        get_file() -> str {
+            return this.path;
+        }
+
+        get_input_stream() -> Any {
+            // 简化实现，实际应该返回输入流
+            throw Error("Not implemented: get_input_stream");
+        }
+    }
+
+    // 文件系统资源
+    export class FileSystemResource implements Resource {
+        private path: str;
+
+        constructor(path: str) {
+            this.path = path;
+        }
+
+        exists() -> bool {
+            // 简化实现，实际应该检查资源是否存在
+            return true;
+        }
+
+        get_url() -> str {
+            return `file:${this.path}`;
+        }
+
+        get_file() -> str {
+            return this.path;
+        }
+
+        get_input_stream() -> Any {
+            // 简化实现，实际应该返回输入流
+            throw Error("Not implemented: get_input_stream");
+        }
+    }
+
+    // 简单资源加载器
+    export class DefaultResourceLoader implements ResourceLoader {
+        get_resource(location: str) -> Resource {
+            if (location.starts_with("classpath:")) {
+                let path = location.substring(10);
+                return ClassPathResource::new(path);
+            } else if (location.starts_with("file:")) {
+                let path = location.substring(5);
+                return FileSystemResource::new(path);
+            } else {
+                // 默认为文件系统资源
+                return FileSystemResource::new(location);
+            }
+        }
+    }
+}
+
+// 5. 工具类模块
+mod util {
+    // 字符串工具
+    export class StringUtils {
+        static is_empty(str: str) -> bool {
+            return str == null || str.length() == 0;
+        }
+
+        static trim(str: str) -> str {
+            // 简化实现，实际应该去除字符串两端的空白
+            return str;
+        }
+
+        static split(str: str, delimiter: str) -> List<str> {
+            // 简化实现，实际应该分割字符串
+            throw Error("Not implemented: split");
+        }
+    }
+
+    // 集合工具
+    export class CollectionUtils {
+        static is_empty(collection: Any) -> bool {
+            // 简化实现，实际应该检查集合是否为空
+            return true;
+        }
+
+        static size(collection: Any) -> i32 {
+            // 简化实现，实际应该返回集合大小
+            return 0;
+        }
+    }
+
+    // 反射工具
+    export class ReflectionUtils {
+        static get_class(name: str) -> Any {
+            // 简化实现，实际应该获取类
+            throw Error("Not implemented: get_class");
+        }
+
+        static new_instance(class_name: str) -> Any {
+            // 简化实现，实际应该创建实例
+            throw Error("Not implemented: new_instance");
+        }
+
+        static invoke_method(obj: Any, method_name: str, args: List<Any>) -> Any {
+            // 简化实现，实际应该调用方法
+            throw Error("Not implemented: invoke_method");
+        }
+    }
+
+    // 系统工具
+    export class SystemUtils {
+        static get_property(key: str) -> Option<str> {
+            // 简化实现，实际应该获取系统属性
+            return None;
+        }
+
+        static get_env(key: str) -> Option<str> {
+            // 简化实现，实际应该获取环境变量
+            return None;
+        }
+
+        static current_time_millis() -> i64 {
+            // 简化实现，实际应该返回当前时间戳
+            return 0;
+        }
+    }
+}
+
+// ==========================================
+// 核心 API
+// ==========================================
+
+// 导出核心 API
+export {
+    container::BeanDefinition,
+    container::BeanContainer,
+    container::SCOPE_SINGLETON,
+    container::SCOPE_PROTOTYPE,
+    context::ApplicationContext,
+    context::AnnotationConfigApplicationContext,
+    event::ApplicationEvent,
+    event::ApplicationListener,
+    event::ApplicationEventPublisher,
+    event::SimpleApplicationEventMulticaster,
+    event::ContextRefreshedEvent,
+    event::ContextClosedEvent,
+    event::RequestHandledEvent,
+    resource::Resource,
+    resource::ResourceLoader,
+    resource::ClassPathResource,
+    resource::FileSystemResource,
+    resource::DefaultResourceLoader,
+    util::StringUtils,
+    util::CollectionUtils,
+    util::ReflectionUtils,
+    util::SystemUtils
+};
+
+// 版本信息
+export const VERSION: str = "1.0.0";
+export const NAME: str = "Autumn Core";
+export const DESCRIPTION: str = "Autumn Core Framework - Inspired by Spring Framework";

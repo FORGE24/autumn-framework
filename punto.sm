@@ -1,0 +1,125 @@
+// Autumn Punto (注入) - 依赖注入模块
+// 提供自动装配和依赖注入功能
+
+// 注入类型
+export const INJECT_BY_TYPE: int = 1;
+export const INJECT_BY_NAME: int = 2;
+export const INJECT_BY_CONSTRUCTOR: int = 3;
+
+// 注入配置
+export struct InjectConfig {
+    inject_type: int,
+    required: bool,
+    lazy: bool,
+    primary: bool
+}
+
+// 自动装配处理器
+export class AutowireProcessor {
+    private mode: int;
+
+    constructor() {
+        print("[Punto] AutowireProcessor initialized");
+    }
+
+    // 处理自动装配
+    process_autowire(bean_id: str, target: str) {
+        print("[Punto] Autowiring bean:");
+        print(bean_id);
+    }
+
+    // 按类型注入
+    inject_by_type(target: str, type_name: str) {
+        print("[Punto] Injecting by type:");
+        print(type_name);
+    }
+
+    // 按名称注入
+    inject_by_name(target: str, bean_name: str) {
+        print("[Punto] Injecting by name:");
+        print(bean_name);
+    }
+
+    // 设置模式
+    set_mode(m: int) {
+        print("[Punto] Setting autowire mode");
+    }
+}
+
+// 注入点
+export class InjectionPoint {
+    private field_name: str;
+    private required: bool;
+
+    constructor() {
+        print("[Punto] InjectionPoint created");
+    }
+
+    set_field_name(name: str) {
+        print("[Punto] Setting field name:");
+        print(name);
+    }
+
+    is_required() -> bool {
+        return true;
+    }
+
+    set_required(req: bool) {
+        print("[Punto] Setting required");
+    }
+}
+
+// 依赖解析器
+export class DependencyResolver {
+    constructor() {
+        print("[Punto] DependencyResolver initialized");
+    }
+
+    // 解析依赖
+    resolve(bean_id: str) -> str {
+        print("[Punto] Resolving dependencies for:");
+        print(bean_id);
+        return "resolved";
+    }
+
+    // 解析候选者
+    resolve_candidates(type_name: str) -> int {
+        print("[Punto] Resolving candidates for type:");
+        print(type_name);
+        return 1;
+    }
+
+    // 选择主要候选者
+    select_primary(candidates: int) -> str {
+        print("[Punto] Selecting primary candidate");
+        return "primary_bean";
+    }
+}
+
+// 注入管理器
+export class InjectionManager {
+    private auto_inject: bool;
+
+    constructor() {
+        print("[Punto] InjectionManager initialized");
+    }
+
+    enable_auto_inject() {
+        print("[Punto] Enabling auto injection");
+    }
+
+    disable_auto_inject() {
+        print("[Punto] Disabling auto injection");
+    }
+
+    inject_dependencies(target: str) {
+        print("[Punto] Injecting dependencies into:");
+        print(target);
+    }
+
+    validate_dependencies(bean_id: str) -> bool {
+        print("[Punto] Validating dependencies for:");
+        print(bean_id);
+        return true;
+    }
+}

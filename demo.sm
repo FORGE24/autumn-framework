@@ -1,0 +1,26 @@
+// Autumn 框架演示
+// 展示各个模块的基本使用
+
+fn demo_autumn(x: int) {
+    print("=== Autumn Framework Demo ===");
+    
+    print("--- Core Module ---");
+    print("[Demo] BeanContainer test");
+    
+    print("--- Web Module ---");
+    print("[Demo] WebApplicationContext test");
+    
+    print("--- Http Module ---");
+    print("[Demo] HttpClient test");
+    
+    print("--- Log Module ---");
+    print("[Demo] Logger test");
+    
+    print("--- Punto Module ---");
+    print("[Demo] AutowireProcessor test");
+    
+    print("--- Inverse Module ---");
+    print("[Demo] IoCContainer test");
+    
+    print("=== Demo Complete ===");
+}

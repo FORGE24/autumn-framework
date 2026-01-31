@@ -1,0 +1,178 @@
+// Autumn Inverse - 控制反转模块
+// 提供 IoC 容器和生命周期管理
+
+// Bean 生命周期阶段
+export const LIFECYCLE_INIT: int = 1;
+export const LIFECYCLE_READY: int = 2;
+export const LIFECYCLE_ACTIVE: int = 3;
+export const LIFECYCLE_DESTROYING: int = 4;
+export const LIFECYCLE_DESTROYED: int = 5;
+
+// Bean 生命周期回调
+export struct LifecycleCallback {
+    bean_id: str,
+    phase: int,
+    callback_name: str,
+    enabled: bool
+}
+
+// IoC 容器
+export class IoCContainer {
+    private initialized: bool;
+    private bean_count: int;
+
+    constructor() {
+        print("[Inverse] IoCContainer initialized");
+    }
+
+    // 注册单例
+    register_singleton(id: str, instance: str) {
+        print("[Inverse] Registering singleton:");
+        print(id);
+    }
+
+    // 注册原型
+    register_prototype(id: str, factory: str) {
+        print("[Inverse] Registering prototype:");
+        print(id);
+    }
+
+    // 获取实例
+    get_instance(id: str) -> str {
+        print("[Inverse] Getting instance:");
+        print(id);
+        return "instance";
+    }
+
+    // 创建新实例
+    create_instance(class_name: str) -> str {
+        print("[Inverse] Creating instance of:");
+        print(class_name);
+        return "new_instance";
+    }
+
+    // 销毁实例
+    destroy_instance(id: str) {
+        print("[Inverse] Destroying instance:");
+        print(id);
+    }
+}
+
+// 生命周期管理器
+export class LifecycleManager {
+    private phase: int;
+
+    constructor() {
+        print("[Inverse] LifecycleManager initialized");
+    }
+
+    // 初始化 Bean
+    init_bean(bean_id: str) {
+        print("[Inverse] Initializing bean:");
+        print(bean_id);
+    }
+
+    // 启动 Bean
+    start_bean(bean_id: str) {
+        print("[Inverse] Starting bean:");
+        print(bean_id);
+    }
+
+    // 停止 Bean
+    stop_bean(bean_id: str) {
+        print("[Inverse] Stopping bean:");
+        print(bean_id);
+    }
+
+    // 销毁 Bean
+    destroy_bean(bean_id: str) {
+        print("[Inverse] Destroying bean:");
+        print(bean_id);
+    }
+
+    // 获取当前阶段
+    get_phase() -> int {
+        return 2;
+    }
+
+    // 设置阶段
+    set_phase(p: int) {
+        print("[Inverse] Setting lifecycle phase");
+    }
+}
+
+// Bean 后处理器
+export class BeanPostProcessor {
+    constructor() {
+        print("[Inverse] BeanPostProcessor created");
+    }
+
+    // 初始化前处理
+    before_init(bean_id: str) -> str {
+        print("[Inverse] Before init:");
+        print(bean_id);
+        return bean_id;
+    }
+
+    // 初始化后处理
+    after_init(bean_id: str) -> str {
+        print("[Inverse] After init:");
+        print(bean_id);
+        return bean_id;
+    }
+}
+
+// 作用域管理器
+export class ScopeManager {
+    constructor() {
+        print("[Inverse] ScopeManager initialized");
+    }
+
+    // 注册作用域
+    register_scope(name: str) {
+        print("[Inverse] Registering scope:");
+        print(name);
+    }
+
+    // 获取作用域 Bean
+    get_scoped_bean(scope: str, bean_id: str) -> str {
+        print("[Inverse] Getting scoped bean:");
+        print(bean_id);
+        return "scoped_bean";
+    }
+
+    // 移除作用域
+    remove_scope(name: str) {
+        print("[Inverse] Removing scope:");
+        print(name);
+    }
+}
+
+// 容器事件
+export class ContainerEvent {
+    private event_type: int;
+    private source: str;
+
+    constructor() {
+        print("[Inverse] ContainerEvent created");
+    }
+
+    get_type() -> int {
+        return 1;
+    }
+
+    get_source() -> str {
+        return "source";
+    }
+}
+
+// 事件监听器
+export class ContainerEventListener {
+    constructor() {
+        print("[Inverse] ContainerEventListener created");
+    }
+
+    on_event(event: ContainerEvent) {
+        print("[Inverse] Handling container event");
+    }
+}

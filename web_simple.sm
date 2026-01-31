@@ -1,0 +1,83 @@
+// Autumn Web - Web 应用框架
+
+export struct HttpRequest {
+    method: str,
+    path: str    // 最后一行不能有逗号
+}
+
+export struct HttpResponse {
+    status_code: int,
+    body: str    // 最后一行不能有逗号
+}
+
+export class RequestHandler {
+    constructor() {
+        print("[Web] RequestHandler created");
+    }
+
+    handle(request: HttpRequest) -> HttpResponse {
+        print("[Web] Handling request");
+        let response: HttpResponse;
+        return response;
+    }
+}
+
+export class Controller {
+    private path: str;
+
+    constructor() {
+        print("[Web] Controller initialized");
+    }
+
+    handle_request(request: HttpRequest) -> HttpResponse {
+        print("[Web] Controller handling request");
+        let response: HttpResponse;
+        return response;
+    }
+}
+
+export class Router {
+    private route_count: int;
+
+    constructor() {
+        print("[Web] Router initialized");
+    }
+
+    add_route(path: str, method: str, handler: str) {
+        print("[Web] Adding route");
+    }
+}
+
+export class Middleware {
+    private name: str;
+
+    constructor() {
+        print("[Web] Middleware initialized");
+    }
+
+    before(request: HttpRequest) -> HttpRequest {
+        print("[Web] Middleware before processing");
+        return request;
+    }
+
+    after(response: HttpResponse) -> HttpResponse {
+        print("[Web] Middleware after processing");
+        return response;
+    }
+}
+
+export class HttpServer {
+    private port: int;
+
+    constructor() {
+        print("[Web] HttpServer created");
+    }
+
+    bind(host: str, port: int) {
+        print("[Web] Binding server");
+    }
+
+    start() {
+        print("[Web] Starting server");
+    }
+}

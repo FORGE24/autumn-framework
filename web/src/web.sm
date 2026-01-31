@@ -1,0 +1,1283 @@
+// Autumn Web 框架 - 对标 Spring Web 框架
+// 基于 Slime 语言实现
+
+// ==========================================
+// 核心概念和设计
+// ==========================================
+// 1. WebApplicationContext: Web 应用程序上下文
+// 2. Controller: 控制器，处理 HTTP 请求
+// 3. HandlerMapping: 处理器映射，将请求映射到处理器
+// 4. HandlerAdapter: 处理器适配器，适配不同类型的处理器
+// 5. ViewResolver: 视图解析器，解析视图名称到实际视图
+// 6. ModelAndView: 模型和视图，包含模型数据和视图信息
+// 7. HttpServletRequest: HTTP 请求封装
+// 8. HttpServletResponse: HTTP 响应封装
+// 9. HandlerInterceptor: 处理器拦截器
+// 10. ExceptionHandler: 异常处理器
+// 11. Form Handling: 表单处理
+// 12. File Upload: 文件上传
+// 13. REST Support: RESTful API 支持
+
+// ==========================================
+// 核心模块
+// ==========================================
+
+// 1. Web 上下文模块
+mod context {
+    import core::context::ApplicationContext;
+    import web::request::HttpServletRequest;
+    import web::response::HttpServletResponse;
+
+    // Web 应用程序上下文
+    export class WebApplicationContext extends ApplicationContext {
+        private servlet_context: Any;
+        private servlet_config: Any;
+
+        constructor(config_locations: List<str>) {
+            super(config_locations);
+            this.servlet_context = Object::new();
+            this.servlet_config = Object::new();
+        }
+
+        // 获取 Servlet 上下文
+        get_servlet_context() -> Any {
+            return this.servlet_context;
+        }
+
+        // 获取 Servlet 配置
+        get_servlet_config() -> Any {
+            return this.servlet_config;
+        }
+
+        // 处理请求
+        handle_request(request: HttpServletRequest, response: HttpServletResponse) {
+            // 简化实现，实际应该处理请求
+        }
+
+        // 初始化 Web 环境
+        initialize_web_environment() {
+            // 简化实现，实际应该初始化 Web 环境
+        }
+    }
+
+    // 注解配置的 Web 应用程序上下文
+    export class AnnotationConfigWebApplicationContext extends WebApplicationContext {
+        constructor(base_packages: List<str>) {
+            super([]);
+            this.scan_packages(base_packages);
+        }
+
+        // 扫描包
+        private scan_packages(packages: List<str>) {
+            // 简化实现，实际应该扫描包并处理注解
+            for (pkg in packages) {
+                println(`Scanning web package: ${pkg}`);
+            }
+        }
+    }
+
+    // XML 配置的 Web 应用程序上下文
+    export class XmlWebApplicationContext extends WebApplicationContext {
+        constructor(config_locations: List<str>) {
+            super(config_locations);
+        }
+    }
+}
+
+// 2. 请求模块
+mod request {
+    // HTTP 请求封装
+    export class HttpServletRequest {
+        private method: str;
+        private request_uri: str;
+        private context_path: str;
+        private servlet_path: str;
+        private query_string: str;
+        private headers: Map<str, str>;
+        private parameters: Map<str, List<str>>;
+        private attributes: Map<str, Any>;
+        private session: Any;
+        private servlet_context: Any;
+
+        constructor(method: str, request_uri: str) {
+            this.method = method;
+            this.request_uri = request_uri;
+            this.context_path = "";
+            this.servlet_path = "";
+            this.query_string = "";
+            this.headers = Map::new();
+            this.parameters = Map::new();
+            this.attributes = Map::new();
+            this.session = null;
+            this.servlet_context = null;
+        }
+
+        // 获取请求方法
+        get_method() -> str {
+            return this.method;
+        }
+
+        // 获取请求 URI
+        get_request_uri() -> str {
+            return this.request_uri;
+        }
+
+        // 获取上下文路径
+        get_context_path() -> str {
+            return this.context_path;
+        }
+
+        // 获取 Servlet 路径
+        get_servlet_path() -> str {
+            return this.servlet_path;
+        }
+
+        // 获取查询字符串
+        get_query_string() -> str {
+            return this.query_string;
+        }
+
+        // 获取请求头
+        get_header(name: str) -> Option<str> {
+            if (this.headers.has(name)) {
+                return Some(this.headers.get(name));
+            }
+            return None;
+        }
+
+        // 获取所有请求头
+        get_headers() -> Map<str, str> {
+            return this.headers;
+        }
+
+        // 获取请求参数
+        get_parameter(name: str) -> Option<str> {
+            if (this.parameters.has(name)) {
+                let values = this.parameters.get(name);
+                if (values.size() > 0) {
+                    return Some(values[0]);
+                }
+            }
+            return None;
+        }
+
+        // 获取所有请求参数
+        get_parameters() -> Map<str, List<str>> {
+            return this.parameters;
+        }
+
+        // 获取请求属性
+        get_attribute(name: str) -> Any {
+            return this.attributes.get(name);
+        }
+
+        // 设置请求属性
+        set_attribute(name: str, value: Any) {
+            this.attributes.set(name, value);
+        }
+
+        // 获取会话
+        get_session(create: bool = true) -> Any {
+            if (this.session == null && create) {
+                this.session = HttpSession::new();
+            }
+            return this.session;
+        }
+
+        // 获取 Servlet 上下文
+        get_servlet_context() -> Any {
+            return this.servlet_context;
+        }
+
+        // 获取输入流
+        get_input_stream() -> Any {
+            // 简化实现，实际应该返回输入流
+            return null;
+        }
+
+        // 获取读取器
+        get_reader() -> Any {
+            // 简化实现，实际应该返回读取器
+            return null;
+        }
+
+        // 获取内容类型
+        get_content_type() -> Option<str> {
+            return this.get_header("Content-Type");
+        }
+
+        // 获取内容长度
+        get_content_length() -> i32 {
+            let length = this.get_header("Content-Length");
+            if (length.is_some()) {
+                return length.unwrap().parse::<i32>();
+            }
+            return -1;
+        }
+
+        // 获取远程地址
+        get_remote_addr() -> str {
+            return "127.0.0.1";
+        }
+
+        // 获取远程端口
+        get_remote_port() -> i32 {
+            return 0;
+        }
+
+        // 获取本地地址
+        get_local_addr() -> str {
+            return "127.0.0.1";
+        }
+
+        // 获取本地端口
+        get_local_port() -> i32 {
+            return 8080;
+        }
+
+        // 获取服务器名称
+        get_server_name() -> str {
+            return "localhost";
+        }
+
+        // 获取服务器端口
+        get_server_port() -> i32 {
+            return 8080;
+        }
+
+        // 获取协议
+        get_scheme() -> str {
+            return "http";
+        }
+
+        // 获取完整 URL
+        get_request_url() -> str {
+            return `${this.get_scheme()}://${this.get_server_name()}:${this.get_server_port()}${this.get_request_uri()}`;
+        }
+    }
+
+    // HTTP 会话
+    export class HttpSession {
+        private id: str;
+        private attributes: Map<str, Any>;
+        private creation_time: i64;
+        private last_accessed_time: i64;
+        private max_inactive_interval: i32;
+        private valid: bool;
+
+        constructor() {
+            this.id = System.currentTimeMillis().toString();
+            this.attributes = Map::new();
+            this.creation_time = System.currentTimeMillis();
+            this.last_accessed_time = System.currentTimeMillis();
+            this.max_inactive_interval = 1800; // 30 分钟
+            this.valid = true;
+        }
+
+        // 获取会话 ID
+        get_id() -> str {
+            return this.id;
+        }
+
+        // 获取创建时间
+        get_creation_time() -> i64 {
+            return this.creation_time;
+        }
+
+        // 获取最后访问时间
+        get_last_accessed_time() -> i64 {
+            return this.last_accessed_time;
+        }
+
+        // 获取属性
+        get_attribute(name: str) -> Any {
+            this.last_accessed_time = System.currentTimeMillis();
+            return this.attributes.get(name);
+        }
+
+        // 设置属性
+        set_attribute(name: str, value: Any) {
+            this.last_accessed_time = System.currentTimeMillis();
+            this.attributes.set(name, value);
+        }
+
+        // 移除属性
+        remove_attribute(name: str) {
+            this.last_accessed_time = System.currentTimeMillis();
+            this.attributes.remove(name);
+        }
+
+        // 获取所有属性名
+        get_attribute_names() -> List<str> {
+            this.last_accessed_time = System.currentTimeMillis();
+            let names = List::new();
+            let attr_names = this.attributes.keys();
+            let i = 0;
+            while (i < attr_names.size()) {
+                let name = attr_names.get(i);
+                names.add(name);
+                i = i + 1;
+            }
+            return names;
+        }
+
+        // 设置最大不活跃间隔
+        set_max_inactive_interval(interval: i32) {
+            this.max_inactive_interval = interval;
+        }
+
+        // 获取最大不活跃间隔
+        get_max_inactive_interval() -> i32 {
+            return this.max_inactive_interval;
+        }
+
+        // 使会话无效
+        invalidate() {
+            this.valid = false;
+            this.attributes.clear();
+        }
+
+        // 检查会话是否有效
+        is_valid() -> bool {
+            return this.valid;
+        }
+    }
+
+    // 系统工具类
+    class System {
+        static current_time_millis() -> i64 {
+            // 简化实现，实际应该返回当前时间戳
+            return 1609459200000; // 2021-01-01 00:00:00
+        }
+    }
+}
+
+// 2. 响应模块
+mod response {
+    // HTTP 响应封装
+    export class HttpServletResponse {
+        private status: i32;
+        private headers: Map<str, str>;
+        private output_stream: Any;
+        private writer: Any;
+        private committed: bool;
+
+        constructor() {
+            this.status = 200;
+            this.headers = Map::new();
+            this.output_stream = null;
+            this.writer = null;
+            this.committed = false;
+        }
+
+        // 设置状态码
+        set_status(status: i32) {
+            this.status = status;
+        }
+
+        // 获取状态码
+        get_status() -> i32 {
+            return this.status;
+        }
+
+        // 设置响应头
+        set_header(name: str, value: str) {
+            this.headers.set(name, value);
+        }
+
+        // 添加响应头
+        add_header(name: str, value: str) {
+            this.headers.set(name, value);
+        }
+
+        // 获取响应头
+        get_header(name: str) -> Option<str> {
+            if (this.headers.has(name)) {
+                return Some(this.headers.get(name));
+            }
+            return None;
+        }
+
+        // 获取所有响应头
+        get_headers() -> Map<str, str> {
+            return this.headers;
+        }
+
+        // 设置内容类型
+        set_content_type(type: str) {
+            this.set_header("Content-Type", type);
+        }
+
+        // 设置内容长度
+        set_content_length(length: i32) {
+            this.set_header("Content-Length", length.toString());
+        }
+
+        // 获取输出流
+        get_output_stream() -> Any {
+            if (this.output_stream == null) {
+                this.output_stream = Object::new();
+                this.output_stream.__class__ = "ServletOutputStream";
+            }
+            return this.output_stream;
+        }
+
+        // 获取写入器
+        get_writer() -> Any {
+            if (this.writer == null) {
+                this.writer = Object::new();
+                this.writer.__class__ = "PrintWriter";
+                this.writer.write = function(str) {
+                    println(str);
+                };
+            }
+            return this.writer;
+        }
+
+        // 发送重定向
+        send_redirect(location: str) {
+            this.set_status(302);
+            this.set_header("Location", location);
+            this.committed = true;
+        }
+
+        // 发送错误
+        send_error(status: i32, message: str = "") {
+            this.set_status(status);
+            this.committed = true;
+        }
+
+        // 检查是否已提交
+        is_committed() -> bool {
+            return this.committed;
+        }
+
+        // 重置
+        reset() {
+            if (!this.committed) {
+                this.status = 200;
+                this.headers.clear();
+            }
+        }
+
+        // 重置缓冲区
+        reset_buffer() {
+            if (!this.committed) {
+                // 简化实现，实际应该重置缓冲区
+            }
+        }
+
+        // 设置缓冲区大小
+        set_buffer_size(size: i32) {
+            // 简化实现，实际应该设置缓冲区大小
+        }
+
+        // 获取缓冲区大小
+        get_buffer_size() -> i32 {
+            return 8192; // 默认 8KB
+        }
+
+        // 刷新缓冲区
+        flush_buffer() {
+            this.committed = true;
+        }
+    }
+}
+
+// 3. 控制器模块
+mod controller {
+    import web::request::HttpServletRequest;
+    import web::response::HttpServletResponse;
+    import web::model::ModelAndView;
+
+    // 控制器接口
+    export interface Controller {
+        handle_request(request: HttpServletRequest, response: HttpServletResponse) -> ModelAndView;
+    }
+
+    // 抽象控制器
+    export class AbstractController implements Controller {
+        private supported_methods: List<str>;
+
+        constructor() {
+            this.supported_methods = List::new();
+            this.supported_methods.add("GET");
+            this.supported_methods.add("POST");
+            this.supported_methods.add("PUT");
+            this.supported_methods.add("DELETE");
+            this.supported_methods.add("PATCH");
+        }
+
+        // 处理请求
+        handle_request(request: HttpServletRequest, response: HttpServletResponse) -> ModelAndView {
+            // 检查请求方法是否支持
+            let method = request.get_method();
+            if (!this.supported_methods.contains(method)) {
+                response.send_error(405, "Method Not Allowed");
+                return ModelAndView::new();
+            }
+            return this.handle_request_internal(request, response);
+        }
+
+        // 内部处理请求
+        protected handle_request_internal(request: HttpServletRequest, response: HttpServletResponse) -> ModelAndView {
+            // 子类应该实现此方法
+            return ModelAndView::new();
+        }
+
+        // 设置支持的方法
+        set_supported_methods(methods: List<str>) {
+            this.supported_methods = methods;
+        }
+
+        // 获取支持的方法
+        get_supported_methods() -> List<str> {
+            return this.supported_methods;
+        }
+    }
+
+    // 多动作控制器
+    export class MultiActionController extends AbstractController {
+        private method_name_resolver: MethodNameResolver;
+
+        constructor() {
+            super();
+            this.method_name_resolver = DefaultMethodNameResolver::new();
+        }
+
+        // 内部处理请求
+        protected handle_request_internal(request: HttpServletRequest, response: HttpServletResponse) -> ModelAndView {
+            // 解析方法名
+            let method_name = this.method_name_resolver.get_handler_method_name(request);
+            // 调用对应的方法
+            return this.invoke_handler_method(method_name, request, response);
+        }
+
+        // 调用处理器方法
+        private invoke_handler_method(method_name: str, request: HttpServletRequest, response: HttpServletResponse) -> ModelAndView {
+            // 简化实现，实际应该调用对应的方法
+            return ModelAndView::new();
+        }
+
+        // 设置方法名解析器
+        set_method_name_resolver(resolver: MethodNameResolver) {
+            this.method_name_resolver = resolver;
+        }
+
+        // 获取方法名解析器
+        get_method_name_resolver() -> MethodNameResolver {
+            return this.method_name_resolver;
+        }
+    }
+
+    // 方法名解析器
+    export interface MethodNameResolver {
+        get_handler_method_name(request: HttpServletRequest) -> str;
+    }
+
+    // 默认方法名解析器
+    export class DefaultMethodNameResolver implements MethodNameResolver {
+        get_handler_method_name(request: HttpServletRequest) -> str {
+            // 简化实现，实际应该解析方法名
+            return "handle";
+        }
+    }
+
+    // 注解控制器
+    export class AnnotationController implements Controller {
+        private handler_methods: Map<str, Any>;
+
+        constructor() {
+            this.handler_methods = Map::new();
+        }
+
+        // 处理请求
+        handle_request(request: HttpServletRequest, response: HttpServletResponse) -> ModelAndView {
+            // 简化实现，实际应该处理注解方法
+            return ModelAndView::new();
+        }
+
+        // 注册处理器方法
+        register_handler_method(path: str, method: Any) {
+            this.handler_methods.set(path, method);
+        }
+    }
+}
+
+// 4. 模型模块
+mod model {
+    // 模型和视图
+    export class ModelAndView {
+        private view: Any;
+        private model: Map<str, Any>;
+        private view_name: Option<str>;
+
+        constructor(view_name: Option<str> = None, model: Map<str, Any> = null) {
+            this.view = null;
+            this.view_name = view_name;
+            this.model = model != null ? model : Map::new();
+        }
+
+        // 设置视图
+        set_view(view: Any) {
+            this.view = view;
+            this.view_name = None;
+        }
+
+        // 获取视图
+        get_view() -> Any {
+            return this.view;
+        }
+
+        // 设置视图名称
+        set_view_name(view_name: str) {
+            this.view_name = Some(view_name);
+            this.view = null;
+        }
+
+        // 获取视图名称
+        get_view_name() -> Option<str> {
+            return this.view_name;
+        }
+
+        // 设置模型
+        set_model(model: Map<str, Any>) {
+            this.model = model;
+        }
+
+        // 获取模型
+        get_model() -> Map<str, Any> {
+            return this.model;
+        }
+
+        // 添加模型属性
+        add_object(name: str, value: Any) {
+            this.model.set(name, value);
+        }
+
+        // 检查是否有视图
+        has_view() -> bool {
+            return this.view != null || this.view_name.is_some();
+        }
+
+        // 检查是否有模型
+        has_model() -> bool {
+            return this.model.size() > 0;
+        }
+    }
+
+    // 模型接口
+    export interface Model {
+        add_attribute(name: str, value: Any);
+        add_all_attributes(attributes: Map<str, Any>);
+        get_attribute(name: str) -> Any;
+        get_all_attributes() -> Map<str, Any>;
+    }
+
+    // 简单模型实现
+    export class SimpleModel implements Model {
+        private attributes: Map<str, Any>;
+
+        constructor() {
+            this.attributes = Map::new();
+        }
+
+        // 添加属性
+        add_attribute(name: str, value: Any) {
+            this.attributes.set(name, value);
+        }
+
+        // 添加所有属性
+        add_all_attributes(attributes: Map<str, Any>) {
+            let attr_names = attributes.keys();
+            let i = 0;
+            while (i < attr_names.size()) {
+                let name = attr_names.get(i);
+                let value = attributes.get(name);
+                this.attributes.set(name, value);
+                i = i + 1;
+            }
+        }
+
+        // 获取属性
+        get_attribute(name: str) -> Any {
+            return this.attributes.get(name);
+        }
+
+        // 获取所有属性
+        get_all_attributes() -> Map<str, Any> {
+            return this.attributes;
+        }
+    }
+}
+
+// 5. 处理器映射模块
+mod handler {
+    import web::request::HttpServletRequest;
+    import web::controller::Controller;
+
+    // 处理器映射
+    export interface HandlerMapping {
+        get_handler(request: HttpServletRequest) -> Any;
+    }
+
+    // Bean 名称处理器映射
+    export class BeanNameUrlHandlerMapping implements HandlerMapping {
+        private url_map: Map<str, Any>;
+
+        constructor() {
+            this.url_map = Map::new();
+        }
+
+        // 获取处理器
+        get_handler(request: HttpServletRequest) -> Any {
+            let request_uri = request.get_request_uri();
+            if (this.url_map.has(request_uri)) {
+                return this.url_map.get(request_uri);
+            }
+            return null;
+        }
+
+        // 注册处理器
+        register_handler(url: str, handler: Any) {
+            this.url_map.set(url, handler);
+        }
+
+        // 获取 URL 映射
+        get_url_map() -> Map<str, Any> {
+            return this.url_map;
+        }
+    }
+
+    // 简单 URL 处理器映射
+    export class SimpleUrlHandlerMapping implements HandlerMapping {
+        private url_map: Map<str, Any>;
+
+        constructor() {
+            this.url_map = Map::new();
+        }
+
+        // 获取处理器
+        get_handler(request: HttpServletRequest) -> Any {
+            let request_uri = request.get_request_uri();
+            if (this.url_map.has(request_uri)) {
+                return this.url_map.get(request_uri);
+            }
+            return null;
+        }
+
+        // 注册处理器
+        register_handler(url: str, handler: Any) {
+            this.url_map.set(url, handler);
+        }
+
+        // 获取 URL 映射
+        get_url_map() -> Map<str, Any> {
+            return this.url_map;
+        }
+    }
+
+    // 注解方法处理器映射
+    export class RequestMappingHandlerMapping implements HandlerMapping {
+        private handler_methods: Map<str, Any>;
+
+        constructor() {
+            this.handler_methods = Map::new();
+        }
+
+        // 获取处理器
+        get_handler(request: HttpServletRequest) -> Any {
+            let request_uri = request.get_request_uri();
+            if (this.handler_methods.has(request_uri)) {
+                return this.handler_methods.get(request_uri);
+            }
+            return null;
+        }
+
+        // 注册处理器方法
+        register_handler_method(path: str, method: Any) {
+            this.handler_methods.set(path, method);
+        }
+    }
+
+    // 处理器适配器
+    export interface HandlerAdapter {
+        supports(handler: Any) -> bool;
+        handle(request: HttpServletRequest, response: HttpServletResponse, handler: Any) -> Any;
+    }
+
+    // 简单控制器处理器适配器
+    export class SimpleControllerHandlerAdapter implements HandlerAdapter {
+        // 检查是否支持
+        supports(handler: Any) -> bool {
+            return handler instanceof Controller;
+        }
+
+        // 处理请求
+        handle(request: HttpServletRequest, response: HttpServletResponse, handler: Any) -> Any {
+            return handler.handle_request(request, response);
+        }
+    }
+
+    // 注解方法处理器适配器
+    export class RequestMappingHandlerAdapter implements HandlerAdapter {
+        // 检查是否支持
+        supports(handler: Any) -> bool {
+            return handler instanceof AnnotationController;
+        }
+
+        // 处理请求
+        handle(request: HttpServletRequest, response: HttpServletResponse, handler: Any) -> Any {
+            return handler.handle_request(request, response);
+        }
+    }
+
+    // 处理器拦截器
+    export interface HandlerInterceptor {
+        pre_handle(request: HttpServletRequest, response: HttpServletResponse, handler: Any) -> bool;
+        post_handle(request: HttpServletRequest, response: HttpServletResponse, handler: Any, model_and_view: Any);
+        after_completion(request: HttpServletRequest, response: HttpServletResponse, handler: Any, ex: Any);
+    }
+
+    // 抽象处理器拦截器
+    export class HandlerInterceptorAdapter implements HandlerInterceptor {
+        // 预处理
+        pre_handle(request: HttpServletRequest, response: HttpServletResponse, handler: Any) -> bool {
+            return true;
+        }
+
+        // 后处理
+        post_handle(request: HttpServletRequest, response: HttpServletResponse, handler: Any, model_and_view: Any) {
+            // 子类可以重写此方法
+        }
+
+        // 完成后处理
+        after_completion(request: HttpServletRequest, response: HttpServletResponse, handler: Any, ex: Any) {
+            // 子类可以重写此方法
+        }
+    }
+}
+
+// 6. 视图模块
+mod view {
+    import web::request::HttpServletRequest;
+    import web::response::HttpServletResponse;
+
+    // 视图
+    export interface View {
+        render(model: Map<str, Any>, request: HttpServletRequest, response: HttpServletResponse);
+        get_content_type() -> str;
+    }
+
+    // 视图解析器
+    export interface ViewResolver {
+        resolve_view_name(view_name: str, locale: Any) -> Option<View>;
+    }
+
+    // 内部资源视图
+    export class InternalResourceView implements View {
+        private url: str;
+        private content_type: str;
+
+        constructor(url: str) {
+            this.url = url;
+            this.content_type = "text/html";
+        }
+
+        // 渲染视图
+        render(model: Map<str, Any>, request: HttpServletRequest, response: HttpServletResponse) {
+            // 简化实现，实际应该渲染视图
+            response.set_content_type(this.content_type);
+            let writer = response.get_writer();
+            writer.write(`<html><body><h1>View: ${this.url}</h1></body></html>`);
+        }
+
+        // 获取内容类型
+        get_content_type() -> str {
+            return this.content_type;
+        }
+
+        // 获取 URL
+        get_url() -> str {
+            return this.url;
+        }
+    }
+
+    // 内部资源视图解析器
+    export class InternalResourceViewResolver implements ViewResolver {
+        private prefix: str;
+        private suffix: str;
+
+        constructor(prefix: str = "/WEB-INF/views/", suffix: str = ".jsp") {
+            this.prefix = prefix;
+            this.suffix = suffix;
+        }
+
+        // 解析视图名称
+        resolve_view_name(view_name: str, locale: Any) -> Option<View> {
+            let url = this.prefix + view_name + this.suffix;
+            return Some(InternalResourceView::new(url));
+        }
+
+        // 设置前缀
+        set_prefix(prefix: str) {
+            this.prefix = prefix;
+        }
+
+        // 获取前缀
+        get_prefix() -> str {
+            return this.prefix;
+        }
+
+        // 设置后缀
+        set_suffix(suffix: str) {
+            this.suffix = suffix;
+        }
+
+        // 获取后缀
+        get_suffix() -> str {
+            return this.suffix;
+        }
+    }
+
+    // JSP 视图
+    export class JspView implements View {
+        private url: str;
+
+        constructor(url: str) {
+            this.url = url;
+        }
+
+        // 渲染视图
+        render(model: Map<str, Any>, request: HttpServletRequest, response: HttpServletResponse) {
+            // 简化实现，实际应该渲染 JSP
+            response.set_content_type("text/html");
+            let writer = response.get_writer();
+            writer.write(`<html><body><h1>JSP View: ${this.url}</h1></body></html>`);
+        }
+
+        // 获取内容类型
+        get_content_type() -> str {
+            return "text/html";
+        }
+    }
+
+    // Thymeleaf 视图
+    export class ThymeleafView implements View {
+        private template: str;
+
+        constructor(template: str) {
+            this.template = template;
+        }
+
+        // 渲染视图
+        render(model: Map<str, Any>, request: HttpServletRequest, response: HttpServletResponse) {
+            // 简化实现，实际应该渲染 Thymeleaf 模板
+            response.set_content_type("text/html");
+            let writer = response.get_writer();
+            writer.write(`<html><body><h1>Thymeleaf View: ${this.template}</h1></body></html>`);
+        }
+
+        // 获取内容类型
+        get_content_type() -> str {
+            return "text/html";
+        }
+    }
+}
+
+// 7. 异常处理模块
+mod exception {
+    import web::request::HttpServletRequest;
+    import web::response::HttpServletResponse;
+    import web::model::ModelAndView;
+
+    // 异常处理器
+    export interface HandlerExceptionResolver {
+        resolve_exception(request: HttpServletRequest, response: HttpServletResponse, handler: Any, ex: Any) -> Option<ModelAndView>;
+    }
+
+    // 简单异常处理器
+    export class SimpleMappingExceptionResolver implements HandlerExceptionResolver {
+        private exception_mappings: Map<str, str>;
+        private default_error_view: str;
+
+        constructor() {
+            this.exception_mappings = Map::new();
+            this.default_error_view = "error";
+        }
+
+        // 解析异常
+        resolve_exception(request: HttpServletRequest, response: HttpServletResponse, handler: Any, ex: Any) -> Option<ModelAndView> {
+            let exception_name = ex.__class__;
+            let view_name = this.exception_mappings.get(exception_name);
+            if (view_name == null) {
+                view_name = this.default_error_view;
+            }
+            let model = Map::new();
+            model.set("exception", ex);
+            return Some(ModelAndView::new(Some(view_name), model));
+        }
+
+        // 设置异常映射
+        set_exception_mappings(mappings: Map<str, str>) {
+            this.exception_mappings = mappings;
+        }
+
+        // 设置默认错误视图
+        set_default_error_view(view: str) {
+            this.default_error_view = view;
+        }
+    }
+
+    // 注解异常处理器
+    export class AnnotationMethodExceptionResolver implements HandlerExceptionResolver {
+        // 解析异常
+        resolve_exception(request: HttpServletRequest, response: HttpServletResponse, handler: Any, ex: Any) -> Option<ModelAndView> {
+            // 简化实现，实际应该处理注解异常方法
+            return None;
+        }
+    }
+}
+
+// 8. REST 模块
+mod rest {
+    import web::request::HttpServletRequest;
+    import web::response::HttpServletResponse;
+
+    // REST 控制器
+    export class RestController {
+        // 处理 GET 请求
+        get(request: HttpServletRequest, response: HttpServletResponse) {
+            // 简化实现，实际应该处理 GET 请求
+        }
+
+        // 处理 POST 请求
+        post(request: HttpServletRequest, response: HttpServletResponse) {
+            // 简化实现，实际应该处理 POST 请求
+        }
+
+        // 处理 PUT 请求
+        put(request: HttpServletRequest, response: HttpServletResponse) {
+            // 简化实现，实际应该处理 PUT 请求
+        }
+
+        // 处理 DELETE 请求
+        delete(request: HttpServletRequest, response: HttpServletResponse) {
+            // 简化实现，实际应该处理 DELETE 请求
+        }
+
+        // 处理 PATCH 请求
+        patch(request: HttpServletRequest, response: HttpServletResponse) {
+            // 简化实现，实际应该处理 PATCH 请求
+        }
+    }
+
+    // JSON 视图
+    export class JsonView {
+        private data: Any;
+
+        constructor(data: Any) {
+            this.data = data;
+        }
+
+        // 渲染 JSON
+        render(response: HttpServletResponse) {
+            response.set_content_type("application/json");
+            let writer = response.get_writer();
+            writer.write(this.to_json(this.data));
+        }
+
+        // 转换为 JSON
+        private to_json(data: Any) -> str {
+            // 简化实现，实际应该转换为 JSON
+            return "{\"data\": \"value\"}";
+        }
+    }
+
+    // REST 模板
+    export class RestTemplate {
+        // 发送 GET 请求
+        get_for_object(url: str, response_type: Any) -> Any {
+            // 简化实现，实际应该发送 GET 请求
+            return null;
+        }
+
+        // 发送 POST 请求
+        post_for_object(url: str, request: Any, response_type: Any) -> Any {
+            // 简化实现，实际应该发送 POST 请求
+            return null;
+        }
+
+        // 发送 PUT 请求
+        put(url: str, request: Any) {
+            // 简化实现，实际应该发送 PUT 请求
+        }
+
+        // 发送 DELETE 请求
+        delete(url: str) {
+            // 简化实现，实际应该发送 DELETE 请求
+        }
+    }
+}
+
+// 9. 文件上传模块
+mod multipart {
+    import web::request::HttpServletRequest;
+
+    // 多部分解析器
+    export interface MultipartResolver {
+        resolve_multipart(request: HttpServletRequest) -> Any;
+        is_multipart(request: HttpServletRequest) -> bool;
+        cleanup_multipart(multipart_request: Any);
+    }
+
+    // 标准多部分解析器
+    export class StandardServletMultipartResolver implements MultipartResolver {
+        // 解析多部分请求
+        resolve_multipart(request: HttpServletRequest) -> Any {
+            // 简化实现，实际应该解析多部分请求
+            return MultipartHttpServletRequest::new(request);
+        }
+
+        // 检查是否是多部分请求
+        is_multipart(request: HttpServletRequest) -> bool {
+            let content_type = request.get_content_type();
+            return content_type.is_some() && content_type.unwrap().starts_with("multipart/");
+        }
+
+        // 清理多部分请求
+        cleanup_multipart(multipart_request: Any) {
+            // 简化实现，实际应该清理多部分请求
+        }
+    }
+
+    // 多部分 HTTP 请求
+    export class MultipartHttpServletRequest {
+        private request: HttpServletRequest;
+        private file_map: Map<str, Any>;
+
+        constructor(request: HttpServletRequest) {
+            this.request = request;
+            this.file_map = Map::new();
+        }
+
+        // 获取文件
+        get_file(name: str) -> Any {
+            return this.file_map.get(name);
+        }
+
+        // 获取所有文件
+        get_files() -> Map<str, Any> {
+            return this.file_map;
+        }
+
+        // 获取文件名称
+        get_file_names() -> List<str> {
+            let names = List::new();
+            let file_names = this.file_map.keys();
+            let i = 0;
+            while (i < file_names.size()) {
+                let name = file_names.get(i);
+                names.add(name);
+                i = i + 1;
+            }
+            return names;
+        }
+    }
+}
+
+// 10. 工具模块
+mod util {
+    // Web 工具
+    export class WebUtils {
+        // 获取请求路径
+        static get_path_info(request: Any) -> str {
+            return request.get_request_uri();
+        }
+
+        // 检查是否是 AJAX 请求
+        static is_ajax_request(request: Any) -> bool {
+            let header = request.get_header("X-Requested-With");
+            return header.is_some() && header.unwrap() == "XMLHttpRequest";
+        }
+
+        // 获取客户端 IP 地址
+        static get_client_ip(request: Any) -> str {
+            return request.get_remote_addr();
+        }
+
+        // 转发请求
+        static forward_request(request: Any, response: Any, path: str) {
+            // 简化实现，实际应该转发请求
+        }
+
+        // 重定向请求
+        static redirect_request(request: Any, response: Any, url: str) {
+            response.send_redirect(url);
+        }
+    }
+
+    // 表单工具
+    export class FormUtils {
+        // 绑定表单数据
+        static bind_form_data(request: Any, target: Any) {
+            // 简化实现，实际应该绑定表单数据
+        }
+
+        // 验证表单数据
+        static validate_form_data(data: Any) -> List<Any> {
+            // 简化实现，实际应该验证表单数据
+            return List::new();
+        }
+    }
+}
+
+// ==========================================
+// 核心 API
+// ==========================================
+
+// 导出核心 API
+export {
+    context::HttpServletRequest,
+    context::HttpServletResponse,
+    context::HttpSession,
+    context::WebApplicationContext,
+    context::AnnotationConfigWebApplicationContext,
+    context::XmlWebApplicationContext,
+    controller::Controller,
+    controller::AbstractController,
+    controller::MultiActionController,
+    controller::AnnotationController,
+    model::ModelAndView,
+    model::Model,
+    model::SimpleModel,
+    handler::HandlerMapping,
+    handler::BeanNameUrlHandlerMapping,
+    handler::SimpleUrlHandlerMapping,
+    handler::RequestMappingHandlerMapping,
+    handler::HandlerAdapter,
+    handler::SimpleControllerHandlerAdapter,
+    handler::RequestMappingHandlerAdapter,
+    handler::HandlerInterceptor,
+    handler::HandlerInterceptorAdapter,
+    view::View,
+    view::ViewResolver,
+    view::InternalResourceView,
+    view::InternalResourceViewResolver,
+    exception::HandlerExceptionResolver,
+    exception::SimpleMappingExceptionResolver,
+    exception::AnnotationMethodExceptionResolver,
+    rest::RestController,
+    rest::JsonView,
+    rest::RestTemplate,
+    multipart::MultipartResolver,
+    multipart::StandardServletMultipartResolver,
+    multipart::MultipartHttpServletRequest,
+    util::WebUtils,
+    util::FormUtils
+};
+
+// 版本信息
+export const VERSION: str = "1.0.0";
+export const NAME: str = "Autumn Web";
+export const DESCRIPTION: str = "Autumn Web Framework - Inspired by Spring Web";

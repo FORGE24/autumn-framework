@@ -1,0 +1,325 @@
+// Autumn Core - 上下文模块
+// 提供应用程序运行时环境
+
+import container::BeanContainer;
+import container::BeanDefinition;
+import container::SCOPE_SINGLETON;
+import container::SimpleBeanFactory;
+import event::ApplicationEvent;
+import event::ContextRefreshedEvent;
+import event::ContextClosedEvent;
+import event::SimpleApplicationEventMulticaster;
+import resource::DefaultResourceLoader;
+import resource::Resource;
+import util::StringUtils;
+
+// 应用程序上下文
+export class ApplicationContext {
+    private container: BeanContainer;
+    private bean_factory: SimpleBeanFactory;
+    private environment: Map<str, str>;
+    private resources: Map<str, Any>;
+    private event_multicaster: SimpleApplicationEventMulticaster;
+    private resource_loader: DefaultResourceLoader;
+    private closed: bool;
+
+    constructor(config_locations: List<str>) {
+        this.container = new_BeanContainer();
+        this.bean_factory = SimpleBeanFactory::new(this.container);
+        this.environment = new_Map();
+        this.resources = new_Map();
+        this.event_multicaster = new_SimpleApplicationEventMulticaster();
+        this.resource_loader = new_DefaultResourceLoader();
+        this.closed = false;
+
+        // 加载配置
+        this.load_configurations(config_locations);
+
+        // 初始化容器
+        this.initialize_container();
+
+        // 发布上下文刷新事件
+        this.publish_event(ContextRefreshedEvent::new(this));
+    }
+
+    // 加载配置
+    private load_configurations(locations: List<str>) {
+        // 简化实现，实际应该加载配置文件
+        for (location in locations) {
+            // 加载配置文件
+            let config = this.load_config_file(location);
+            // 处理配置
+            this.process_config(config);
+        }
+
+        // 加载默认配置
+        this.load_default_config();
+    }
+
+    // 加载配置文件
+    private load_config_file(location: str) -> Map<str, Any> {
+        // 简化实现，实际应该根据文件类型加载
+        let config = new_Map();
+        config["location"] = location;
+        config["loaded"] = true;
+        return config;
+    }
+
+    // 处理配置
+    private process_config(config: Map<str, Any>) {
+        // 简化实现，实际应该处理配置并注册 Bean 定义
+        // 这里我们注册一些默认的 Bean
+        this.register_default_beans();
+    }
+
+    // 加载默认配置
+    private load_default_config() {
+        // 加载环境变量
+        this.load_environment_variables();
+
+        // 加载系统属性
+        this.load_system_properties();
+    }
+
+    // 加载环境变量
+    private load_environment_variables() {
+        // 简化实现，实际应该加载环境变量
+        this.environment.set("autumn.version", "1.0.0");
+        this.environment.set("autumn.name", "Autumn Core");
+        this.environment.set("java.home", "/usr/lib/jvm/java-11-openjdk");
+        this.environment.set("user.home", "/home/user");
+        this.environment.set("user.dir", ".");
+    }
+
+    // 加载系统属性
+    private load_system_properties() {
+        // 简化实现，实际应该加载系统属性
+        this.environment.set("os.name", "Linux");
+        this.environment.set("os.version", "5.4.0");
+        this.environment.set("java.version", "11.0.1");
+        this.environment.set("java.vendor", "OpenJDK");
+    }
+
+    // 注册默认的 Bean
+    private register_default_beans() {
+        // 注册事件多播器
+        let event_multicaster_def = BeanDefinition {
+            id: "applicationEventMulticaster",
+            class: "autumn.core.event.SimpleApplicationEventMulticaster",
+            scope: SCOPE_SINGLETON,
+            init_method: None,
+            destroy_method: None,
+            properties: new_Map(),
+            dependencies: new_List()
+        };
+        this.container.register_bean_definition("applicationEventMulticaster", event_multicaster_def);
+
+        // 注册资源加载器
+        let resource_loader_def = BeanDefinition {
+            id: "resourceLoader",
+            class: "autumn.core.resource.DefaultResourceLoader",
+            scope: SCOPE_SINGLETON,
+            init_method: None,
+            destroy_method: None,
+            properties: new_Map(),
+            dependencies: new_List()
+        };
+        this.container.register_bean_definition("resourceLoader", resource_loader_def);
+    }
+
+    // 初始化容器
+    private initialize_container() {
+        // 简化实现，实际应该初始化容器
+        // 这里我们可以做一些初始化工作
+    }
+
+    // 获取 Bean
+    get_bean(id: str) -> Any {
+        if (this.closed) {
+            throw Error("ApplicationContext is closed");
+        }
+        return this.container.get_bean(id);
+    }
+
+    // 获取指定类型的 Bean
+    get_bean_of_type<T>(type: str) -> List<Any> {
+        if (this.closed) {
+            throw Error("ApplicationContext is closed");
+        }
+
+        let beans = new_List();
+        let bean_names = this.container.get_bean_names();
+
+        for (name in bean_names) {
+            let bean_type = this.bean_factory.get_bean_type(name);
+            if (bean_type.is_some() && bean_type.unwrap() == type) {
+                beans.add(this.container.get_bean(name));
+            }
+        }
+
+        return beans;
+    }
+
+    // 获取环境变量
+    get_environment() -> Map<str, str> {
+        if (this.closed) {
+            throw Error("ApplicationContext is closed");
+        }
+        return this.environment;
+    }
+
+    // 获取资源
+    get_resource(location: str) -> Resource {
+        if (this.closed) {
+            throw Error("ApplicationContext is closed");
+        }
+
+        if (this.resources.has(location)) {
+            return this.resources.get(location);
+        }
+        
+        let resource = this.resource_loader.get_resource(location);
+        this.resources.set(location, resource);
+        return resource;
+    }
+
+    // 发布事件
+    publish_event(event: ApplicationEvent) {
+        if (!this.closed) {
+            this.event_multicaster.publish_event(event);
+        }
+    }
+
+    // 注册事件监听器
+    add_listener(listener: Any) {
+        if (!this.closed) {
+            this.event_multicaster.add_listener(listener);
+        }
+    }
+
+    // 关闭上下文
+    close() {
+        if (!this.closed) {
+            // 发布上下文关闭事件
+            this.publish_event(ContextClosedEvent::new(this));
+
+            // 销毁容器
+            this.container.destroy();
+
+            // 清空资源
+            this.environment.clear();
+            this.resources.clear();
+
+            // 标记为已关闭
+            this.closed = true;
+        }
+    }
+
+    // 检查上下文是否已关闭
+    is_closed() -> bool {
+        return this.closed;
+    }
+
+    // 获取 Bean 工厂
+    get_bean_factory() -> SimpleBeanFactory {
+        if (this.closed) {
+            throw Error("ApplicationContext is closed");
+        }
+        return this.bean_factory;
+    }
+
+    // 获取资源加载器
+    get_resource_loader() -> DefaultResourceLoader {
+        if (this.closed) {
+            throw Error("ApplicationContext is closed");
+        }
+        return this.resource_loader;
+    }
+
+    // 获取事件多播器
+    get_event_multicaster() -> SimpleApplicationEventMulticaster {
+        if (this.closed) {
+            throw Error("ApplicationContext is closed");
+        }
+        return this.event_multicaster;
+    }
+}
+
+// 注解配置的应用程序上下文
+export class AnnotationConfigApplicationContext extends ApplicationContext {
+    constructor(base_packages: List<str>) {
+        super([]);
+        this.scan_packages(base_packages);
+    }
+
+    // 扫描包
+    private scan_packages(packages: List<str>) {
+        // 简化实现，实际应该扫描包并处理注解
+        for (pkg in packages) {
+            // 扫描包
+            this.scan_package(pkg);
+        }
+    }
+
+    // 扫描单个包
+    private scan_package(pkg: str) {
+        // 简化实现，实际应该扫描包中的类并处理注解
+        println(`Scanning package: ${pkg}`);
+
+        // 注册一些默认的 Bean
+        this.register_scanned_beans(pkg);
+    }
+
+    // 注册扫描到的 Bean
+    private register_scanned_beans(package_name: str) {
+        // 简化实现，实际应该注册扫描到的 Bean
+        let bean_def = BeanDefinition {
+            id: `scannedBean_${package_name}`,
+            class: `${package_name}.ScannedBean`,
+            scope: SCOPE_SINGLETON,
+            init_method: None,
+            destroy_method: None,
+            properties: new_Map(),
+            dependencies: new_List()
+        };
+        this.container.register_bean_definition(bean_def.id, bean_def);
+    }
+}
+
+// 类路径 XML 应用程序上下文
+export class ClassPathXmlApplicationContext extends ApplicationContext {
+    constructor(config_locations: List<str>) {
+        // 处理配置路径
+        let processed_locations = new_List();
+        let i = 0;
+        while (i < config_locations.size()) {
+            let location = config_locations.get(i);
+            if (!location.starts_with("classpath:")) {
+                processed_locations.push(`classpath:${location}`);
+            } else {
+                processed_locations.push(location);
+            }
+            i = i + 1;
+        }
+        super(processed_locations);
+    }
+}
+
+// 文件系统 XML 应用程序上下文
+export class FileSystemXmlApplicationContext extends ApplicationContext {
+    constructor(config_locations: List<str>) {
+        // 处理配置路径
+        let processed_locations = new_List();
+        let i = 0;
+        while (i < config_locations.size()) {
+            let location = config_locations.get(i);
+            if (!location.starts_with("file:")) {
+                processed_locations.push(`file:${location}`);
+            } else {
+                processed_locations.push(location);
+            }
+            i = i + 1;
+        }
+        super(processed_locations);
+    }
+}

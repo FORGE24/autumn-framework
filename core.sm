@@ -1,0 +1,108 @@
+// Autumn Core - 核心容器模块
+// 提供 Bean 管理和生命周期控制
+
+// Bean 定义结构
+export struct BeanDefinition {
+    id: str,
+    class_name: str,
+    scope: str,
+    singleton: bool,
+    lazy_init: bool
+}
+
+// Bean 作用域常量
+export const SCOPE_SINGLETON: str = "singleton";
+export const SCOPE_PROTOTYPE: str = "prototype";
+
+// Bean 容器
+export class BeanContainer {
+    private initialized: bool;
+    private bean_count: int;
+
+    constructor() {
+        print("[Core] BeanContainer initialized");
+    }
+
+    // 注册 Bean
+    register_bean(id: str, class_name: str) {
+        print("[Core] Registering bean:");
+        print(id);
+    }
+
+    // 获取 Bean
+    get_bean(id: str) -> str {
+        print("[Core] Getting bean:");
+        print(id);
+        return "bean_instance";
+    }
+
+    // 移除 Bean
+    remove_bean(id: str) {
+        print("[Core] Removing bean:");
+        print(id);
+    }
+
+    // 获取 Bean 数量
+    get_bean_count() -> int {
+        return 0;
+    }
+
+    // 清空容器
+    clear() {
+        print("[Core] Clearing container");
+    }
+}
+
+// 应用程序上下文
+export class ApplicationContext {
+    private active: bool;
+    private name: str;
+
+    constructor() {
+        print("[Core] ApplicationContext created");
+    }
+
+    refresh() {
+        print("[Core] Refreshing context");
+    }
+
+    start() {
+        print("[Core] Starting context");
+    }
+
+    stop() {
+        print("[Core] Stopping context");
+    }
+
+    close() {
+        print("[Core] Closing context");
+    }
+
+    is_active() -> bool {
+        return true;
+    }
+
+    get_bean(id: str) -> str {
+        print("[Core] Context getting bean:");
+        print(id);
+        return "bean";
+    }
+}
+
+// Bean 工厂
+export class BeanFactory {
+    constructor() {
+        print("[Core] BeanFactory created");
+    }
+
+    create_bean(class_name: str) -> str {
+        print("[Core] Creating bean of type:");
+        print(class_name);
+        return "new_bean";
+    }
+
+    destroy_bean(bean_id: str) {
+        print("[Core] Destroying bean:");
+        print(bean_id);
+    }
+}

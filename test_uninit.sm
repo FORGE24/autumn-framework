@@ -1,0 +1,10 @@
+// Test uninitialized variable
+
+fn test1() {
+    let x: int;
+    print("test");
+}
+
+fn main() {
+    print("start");
+}

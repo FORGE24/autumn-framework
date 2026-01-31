@@ -1,0 +1,241 @@
+// Autumn Core - 核心容器模块
+// 实现 Bean 容器的基本功能
+
+// Bean 定义
+export struct BeanDefinition {
+    id: str,
+    class: str,
+    scope: str, // singleton, prototype
+    init_method: Option<str>,
+    destroy_method: Option<str>,
+    properties: Map<str, Any>,
+    dependencies: List<str>
+}
+
+// Bean 作用域
+export const SCOPE_SINGLETON: str = "singleton";
+export const SCOPE_PROTOTYPE: str = "prototype";
+
+// Bean 容器
+export class BeanContainer {
+    private beans: Map<str, Any>;
+    private bean_definitions: Map<str, BeanDefinition>;
+    private singleton_factories: Map<str, Fn() -> Any>;
+
+    constructor() {
+        this.beans = new_Map();
+        this.bean_definitions = new_Map();
+        this.singleton_factories = new_Map();
+    }
+
+    // 注册 Bean 定义
+    register_bean_definition(id: str, definition: BeanDefinition) {
+        this.bean_definitions.set(id, definition);
+    }
+
+    // 获取 Bean
+    get_bean(id: str) -> Any {
+        // 检查是否已经存在
+        if (this.beans.has(id)) {
+            return this.beans.get(id);
+        }
+
+        // 检查是否有 Bean 定义
+        if (!this.bean_definitions.has(id)) {
+            throw Error(`Bean not found: ${id}`);
+        }
+
+        // 获取 Bean 定义
+        let definition = this.bean_definitions.get(id);
+
+        // 根据作用域创建 Bean
+        if (definition.scope == SCOPE_SINGLETON) {
+            let bean = this.create_bean(definition);
+            this.beans.set(id, bean);
+            return bean;
+        } else if (definition.scope == SCOPE_PROTOTYPE) {
+            return this.create_bean(definition);
+        } else {
+            throw Error(`Invalid scope: ${definition.scope}`);
+        }
+    }
+
+    // 创建 Bean
+    private create_bean(definition: BeanDefinition) -> Any {
+        // 解析依赖
+        let dependencies = new_List();
+        let i = 0;
+        while (i < definition.dependencies.size()) {
+            let dep_id = definition.dependencies.get(i);
+            dependencies.push(this.get_bean(dep_id));
+            i = i + 1;
+        }
+
+        // 创建 Bean 实例
+        let bean = this.instantiate_bean(definition.class, dependencies);
+
+        // 设置属性
+        let prop_names = definition.properties.keys();
+        let j = 0;
+        while (j < prop_names.size()) {
+            let name = prop_names.get(j);
+            let value = definition.properties.get(name);
+            this.set_bean_property(bean, name, value);
+            j = j + 1;
+        }
+
+        // 调用初始化方法
+        if (definition.init_method.is_some()) {
+            let init_method = definition.init_method.unwrap();
+            this.invoke_bean_method(bean, init_method);
+        }
+
+        return bean;
+    }
+
+    // 实例化 Bean
+    private instantiate_bean(class_name: str, dependencies: List<Any>) -> Any {
+        // 简化实现，实际应该根据类名创建实例
+        // 这里我们创建一个简单的对象
+        let bean = new_Object();
+        bean.__class__ = class_name;
+        bean.__dependencies__ = dependencies;
+        return bean;
+    }
+
+    // 设置 Bean 属性
+    private set_bean_property(bean: Any, property_name: str, value: Any) {
+        // 简化实现，实际应该设置 Bean 的属性
+        bean[property_name] = value;
+    }
+
+    // 调用 Bean 方法
+    private invoke_bean_method(bean: Any, method_name: str) {
+        // 简化实现，实际应该调用 Bean 的方法
+        if (bean[method_name] != null && typeof bean[method_name] == "function") {
+            bean[method_name]();
+        }
+    }
+
+    // 销毁容器
+    destroy() {
+        // 调用 Bean 的销毁方法
+        let bean_ids = this.beans.keys();
+        let k = 0;
+        while (k < bean_ids.size()) {
+            let id = bean_ids.get(k);
+            let bean = this.beans.get(id);
+            let definition = this.bean_definitions.get(id);
+            if (definition != null && definition.destroy_method.is_some()) {
+                let destroy_method = definition.destroy_method.unwrap();
+                this.invoke_bean_method(bean, destroy_method);
+            }
+            k = k + 1;
+        }
+
+        // 清空容器
+        this.beans.clear();
+        this.bean_definitions.clear();
+        this.singleton_factories.clear();
+    }
+
+    // 获取 Bean 定义
+    get_bean_definition(id: str) -> Option<BeanDefinition> {
+        if (this.bean_definitions.has(id)) {
+            return Some(this.bean_definitions.get(id));
+        }
+        return None;
+    }
+
+    // 检查 Bean 是否存在
+    contains_bean(id: str) -> bool {
+        return this.beans.has(id) || this.bean_definitions.has(id);
+    }
+
+    // 获取所有 Bean 的 ID
+    get_bean_names() -> List<str> {
+        let names = new_List();
+        let def_names = this.bean_definitions.keys();
+        let m = 0;
+        while (m < def_names.size()) {
+            let name = def_names.get(m);
+            names.add(name);
+            m = m + 1;
+        }
+        return names;
+    }
+}
+
+// Bean 工厂
+export class BeanFactory {
+    // 获取 Bean
+    get_bean(id: str) -> Any {
+        throw Error("Not implemented: get_bean");
+    }
+
+    // 检查 Bean 是否存在
+    contains_bean(id: str) -> bool {
+        throw Error("Not implemented: contains_bean");
+    }
+
+    // 获取 Bean 的类型
+    get_bean_type(id: str) -> Option<str> {
+        throw Error("Not implemented: get_bean_type");
+    }
+
+    // 检查 Bean 是否为单例
+    is_singleton(id: str) -> bool {
+        throw Error("Not implemented: is_singleton");
+    }
+
+    // 检查 Bean 是否为原型
+    is_prototype(id: str) -> bool {
+        throw Error("Not implemented: is_prototype");
+    }
+}
+
+// 简单 Bean 工厂实现
+export class SimpleBeanFactory extends BeanFactory {
+    private container: BeanContainer;
+
+    constructor(container: BeanContainer) {
+        this.container = container;
+    }
+
+    // 获取 Bean
+    get_bean(id: str) -> Any {
+        return this.container.get_bean(id);
+    }
+
+    // 检查 Bean 是否存在
+    contains_bean(id: str) -> bool {
+        return this.container.contains_bean(id);
+    }
+
+    // 获取 Bean 的类型
+    get_bean_type(id: str) -> Option<str> {
+        let definition = this.container.get_bean_definition(id);
+        if (definition.is_some()) {
+            return Some(definition.unwrap().class);
+        }
+        return None;
+    }
+
+    // 检查 Bean 是否为单例
+    is_singleton(id: str) -> bool {
+        let definition = this.container.get_bean_definition(id);
+        if (definition.is_some()) {
+            return definition.unwrap().scope == SCOPE_SINGLETON;
+        }
+        return false;
+    }
+
+    // 检查 Bean 是否为原型
+    is_prototype(id: str) -> bool {
+        let definition = this.container.get_bean_definition(id);
+        if (definition.is_some()) {
+            return definition.unwrap().scope == SCOPE_PROTOTYPE;
+        }
+        return false;
+    }
+}

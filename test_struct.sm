@@ -1,0 +1,25 @@
+// Test struct
+
+export struct HttpRequest {
+    method: str,
+    path: str
+}
+
+export struct HttpResponse {
+    status_code: int,
+    body: str
+}
+
+export class TestClass {
+    constructor() {
+        print("test");
+    }
+
+    test_method() {
+        print("method");
+    }
+}
+
+fn main() {
+    print("Test");
+}

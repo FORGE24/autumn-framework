@@ -1,0 +1,134 @@
+// Autumn Web Framework - 完整功能演示
+
+fn main() {
+    print("=== Autumn Web Framework - 完整功能演示 ===");
+    print("");
+    
+    // ==================== HTTP 基础结构 ====================
+    print("[1] HTTP 基础结构");
+    print("  - HTTP 方法常量: GET/POST/PUT/DELETE");
+    print("  - HTTP 状态码: 200/201/400/404/500");
+    print("  - 数据结构: HttpRequest/HttpResponse/Route/Cookie/Session");
+    
+    // ==================== 控制器系统 ====================
+    print("");
+    print("[2] 控制器系统");
+    let controller: Controller = Controller();
+    let rest: RestController = RestController();
+    print("  - Controller: 支持 GET/POST/PUT/DELETE");
+    print("  - RestController: 完整的 RESTful API");
+    
+    // ==================== 路由系统 ====================
+    print("");
+    print("[3] 路由系统");
+    let router: Router = Router();
+    router.add_get("/", "index_handler");
+    router.add_post("/api/users", "create_user");
+    router.add_put("/api/users/:id", "update_user");
+    router.add_delete("/api/users/:id", "delete_user");
+    print("  - Router: 支持路径参数和动态路由");
+    
+    let group: RouteGroup = RouteGroup();
+    group.set_prefix("/api/v1");
+    group.add_route("/users", HTTP_GET, "list_users");
+    print("  - RouteGroup: 路由组和前缀");
+    
+    // ==================== 中间件系统 ====================
+    print("");
+    print("[4] 中间件系统");
+    let cors: CorsMiddleware = CorsMiddleware();
+    let auth: AuthMiddleware = AuthMiddleware();
+    let logger: LoggingMiddleware = LoggingMiddleware();
+    let rate_limit: RateLimitMiddleware = RateLimitMiddleware();
+    print("  - CorsMiddleware: 跨域资源共享");
+    print("  - AuthMiddleware: 身份认证");
+    print("  - LoggingMiddleware: 请求日志");
+    print("  - RateLimitMiddleware: 请求限流");
+    
+    // ==================== 过滤器系统 ====================
+    print("");
+    print("[5] 过滤器系统");
+    let req_filter: RequestFilter = RequestFilter();
+    let res_filter: ResponseFilter = ResponseFilter();
+    print("  - RequestFilter: 请求过滤");
+    print("  - ResponseFilter: 响应过滤");
+    
+    // ==================== HTTP 服务器 ====================
+    print("");
+    print("[6] HTTP/HTTPS 服务器");
+    let server: HttpServer = HttpServer();
+    server.bind("127.0.0.1", 8080);
+    server.listen();
+    print("  - HttpServer: HTTP 服务器");
+    
+    let https: HttpsServer = HttpsServer();
+    https.load_certificate("/path/to/cert.pem", "/path/to/key.pem");
+    print("  - HttpsServer: HTTPS 服务器");
+    
+    // ==================== Web 应用上下文 ====================
+    print("");
+    print("[7] Web 应用上下文");
+    let app: WebApplicationContext = WebApplicationContext();
+    app.set_host("localhost");
+    app.set_port(3000);
+    app.add_controller("/users", "UserController");
+    app.add_middleware("CorsMiddleware");
+    print("  - WebApplicationContext: 应用配置和管理");
+    
+    // ==================== 响应构建器 ====================
+    print("");
+    print("[8] 响应构建器");
+    let builder: ResponseBuilder = ResponseBuilder();
+    let json_builder: ResponseBuilder = builder.status(STATUS_OK);
+    let html_builder: ResponseBuilder = builder.json("{\"msg\":\"ok\"}");
+    print("  - ResponseBuilder: 流式响应构建");
+    print("  - 支持: JSON/HTML/状态码/自定义响应");
+    
+    // ==================== 静态文件服务 ====================
+    print("");
+    print("[9] 静态文件服务");
+    let static_handler: StaticFileHandler = StaticFileHandler();
+    static_handler.set_root("/var/www/public");
+    let content_type: str = static_handler.get_content_type("index.html");
+    print("  - StaticFileHandler: 静态文件托管");
+    
+    // ==================== Session 管理 ====================
+    print("");
+    print("[10] Session 管理");
+    let session_mgr: SessionManager = SessionManager();
+    let session: Session = session_mgr.create_session();
+    let existing: Session = session_mgr.get_session("abc123");
+    print("  - SessionManager: 会话创建/获取/销毁");
+    
+    // ==================== WebSocket 支持 ====================
+    print("");
+    print("[11] WebSocket 支持");
+    let ws_handler: WebSocketHandler = WebSocketHandler();
+    let ws_conn: WebSocketConnection = WebSocketConnection();
+    ws_conn.send("Hello from server");
+    let message: str = ws_conn.receive();
+    let connected: bool = ws_conn.is_connected();
+    print("  - WebSocketConnection: 双向通信");
+    print("  - WebSocketHandler: 事件处理");
+    
+    // ==================== 完整应用示例 ====================
+    print("");
+    print("[12] 完整应用示例");
+    print("  1. 创建 Web 应用并配置主机/端口");
+    print("  2. 添加路由 (支持 REST 风格)");
+    print("  3. 配置中间件链 (日志/CORS/认证/限流)");
+    print("  4. 配置静态文件服务");
+    print("  5. 启动 HTTP/HTTPS 服务器");
+    print("  6. 支持 WebSocket 实时通信");
+    
+    print("");
+    print("=== 功能统计 ===");
+    print("  - 6 个核心结构体");
+    print("  - 20 个功能类");
+    print("  - 9 个 HTTP 常量");
+    print("  - 559 行代码");
+    print("  - Spring Boot 风格的 Web 框架");
+    
+    print("");
+    print("=== 演示完成 ===");
+}
